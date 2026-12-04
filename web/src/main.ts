@@ -30,6 +30,19 @@ const COLORS: Record<string, string> = {
 	bob: "#16a34a",
 	carol: "#dc2626",
 };
+// The provider tries the transports in this order; anything past the first
+// is a fallback.
+const BANNERS: Record<Transport, { title: string; detail: string }> = {
+	websocket: { title: "WebSocket", detail: "primary transport" },
+	sse: {
+		title: "Fallback 1: server-sent events",
+		detail: "WebSocket unavailable",
+	},
+	polling: {
+		title: "Fallback 2: long-polling",
+		detail: "WebSocket and server-sent events unavailable",
+	},
+};
 
 const params = new URLSearchParams(location.search);
 const client = params.get("client") ?? "";
@@ -113,7 +126,9 @@ function start(app: HTMLElement) {
 		provider.configuration.websocketProvider.transport;
 
 	// Page
-	const badge = element("span", { id: "transport" }, "connecting");
+	const bannerTitle = element("strong", {}, "Connecting…");
+	const bannerDetail = element("span", {});
+	const banner = element("div", { id: "transport", role: "status" }, bannerTitle, bannerDetail);
 	const clear = element("button", { type: "button" }, "Clear");
 	const swatch = element("span", { className: "swatch" });
 	swatch.style.background = color;
@@ -121,26 +136,29 @@ function start(app: HTMLElement) {
 	const cursorCanvas = element("canvas", { id: "cursors" });
 	const board = element("div", { className: "board" }, inkCanvas, cursorCanvas);
 	app.append(
-		element("header", {}, swatch, element("h1", {}, client), badge, clear),
+		banner,
+		element("header", {}, swatch, element("h1", {}, client), clear),
 		board,
 	);
 	const ink = scaled(inkCanvas);
 	const cursors = scaled(cursorCanvas);
 
-	const refreshBadge = () => {
+	const refreshBanner = () => {
 		const current =
 			status === WebSocketStatus.Connected ? transport() : null;
-		badge.textContent = current ?? "connecting";
-		badge.dataset.transport = current ?? "";
+		const text = current ? BANNERS[current] : { title: "Connecting…", detail: "" };
+		bannerTitle.textContent = text.title;
+		bannerDetail.textContent = text.detail;
+		banner.dataset.transport = current ?? "";
 	};
 	provider.on("status", ({ status: next }: { status: WebSocketStatus }) => {
 		status = next;
-		refreshBadge();
+		refreshBanner();
 	});
-	provider.on("synced", refreshBadge);
+	provider.on("synced", refreshBanner);
 	provider.on("close", ({ event }: { event: CloseEvent }) => {
 		closeCodes.push(event.code);
-		refreshBadge();
+		refreshBanner();
 	});
 
 	// Strokes

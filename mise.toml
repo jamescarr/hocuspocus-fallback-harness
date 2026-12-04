@@ -65,6 +65,11 @@ run = "node --test --test-concurrency=1 \"tests/stress/*.test.ts\""
 description = "Run upstream's own fallback and load-shaped ava tests at the pinned commit"
 run = "bash scripts/upstream-test.sh"
 
+[tasks.record]
+description = "Record the three-client demo to docs/demo.mp4 and docs/demo.gif"
+depends = ["setup", "up"]
+run = ["node scripts/record-demo.ts", "bash scripts/encode-demo.sh"]
+
 [tasks.typecheck]
 description = "Type-check the servers, scripts, tests and web app"
 run = "corepack pnpm exec tsc -p tsconfig.json"
