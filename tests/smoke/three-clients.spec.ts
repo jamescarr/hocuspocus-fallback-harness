@@ -58,10 +58,10 @@ test("three clients share one canvas over websocket, sse and polling", async ({
 
 	// The wall: the same three clients side by side, for the screenshot.
 	const wall = await browser.newContext({
-		viewport: { width: 2580, height: 660 },
+		viewport: { width: 2580, height: 720 },
 		recordVideo: {
 			dir: testInfo.outputPath("videos", "wall"),
-			size: { width: 2580, height: 660 },
+			size: { width: 2580, height: 720 },
 		},
 	});
 	const wallPage = await wall.newPage();

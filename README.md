@@ -6,7 +6,9 @@ A real nginx sits in front of a small canvas application and the Hocuspocus serv
 
 Pinned commit: [`jamescarr/hocuspocus@1e5d2ff`](https://github.com/jamescarr/hocuspocus/commit/1e5d2ffbc4d540d78819abce05db77be65eaf0bd) (branch `jamescarr/http-fallback`, the PR head), recorded in [`vendor/SOURCE.json`](vendor/SOURCE.json). `vendor/*.tgz` are `@hocuspocus/common`, `provider` and `server` packed from that commit. `mise run vendor` rebuilds them.
 
-![alice on websocket, bob on sse, carol on polling, all three showing the same strokes](docs/three-clients.png)
+[![alice on WebSocket, bob on server-sent events, carol on long-polling draw on one canvas; then nginx refuses alice's WebSocket and she falls back to server-sent events](docs/demo.gif)](docs/demo.mp4)
+
+The demo above ([MP4, 1920 px](docs/demo.mp4)): alice draws over WebSocket, bob over server-sent events, carol over long-polling, and each stroke grows on all three canvases. Then nginx starts refusing alice's WebSocket; her banner goes through "Connecting…" to "Fallback 1: server-sent events" and she keeps drawing. The banner at the top of each client shows the transport in use. `mise run record` records it again.
 
 ## Layout
 
@@ -27,7 +29,7 @@ flowchart LR
 
 - `server/collab.ts`: `new Server({ httpFallback: true })`, no persistence. `onLoadDocument` waits 200 ms, like a database fetch. Stateless `echo:<text>` broadcasts `<text>`; `burst:<count>:<bytes>:<ms>` broadcasts `<count>` payloads. `GET /_harness/stats` (through nginx: `/collab-stats`) lists the documents and their connection counts.
 - `server/app.ts`: `node:http`, `/api/health` and the files of `web/dist`.
-- `web/`: the canvas (Vite, vanilla TypeScript, Yjs). `/?client=<name>` is one client; `/wall.html` shows alice, bob and carol side by side.
+- `web/`: the canvas (Vite, vanilla TypeScript, Yjs). `/?client=<name>` is one client, with a banner at the top naming its transport: green for WebSocket, amber for fallback 1 (server-sent events), red for fallback 2 (long-polling). `/wall.html` shows alice, bob and carol side by side.
 - `nginx/`: `nginx.conf`, `collab-location.conf` (the only place transports are blocked) and `policy/{ws,sse,rate}.map`.
 - Only nginx publishes ports, so every client goes through it.
 
@@ -51,6 +53,7 @@ mise run all    # smoke, stress, upstream:test
 | `smoke` | the three Playwright specs below (needs `setup`, `up`) |
 | `stress` | the six `node:test` files below (needs `setup`, `up`) |
 | `upstream:test` | upstream's own fallback and load-shaped ava tests, unchanged, at the pinned commit |
+| `record` | record the demo on the wall to `docs/demo.mp4` and `docs/demo.gif` (ffmpeg from PATH, or the `linuxserver/ffmpeg` image) |
 | `typecheck` | `tsc` over the servers, scripts, tests and web app |
 | `all` | `smoke`, `stress`, `upstream:test`, one after the other |
 
@@ -128,5 +131,3 @@ Runs these files unchanged in a checkout of the pinned commit (`.cache/hocuspocu
 | smoke (Playwright) | 3 passed |
 | stress (`node:test`) | 7 tests in 6 files passed |
 | upstream:test (ava) | 111 tests passed |
-
-The screenshot at the top is from that run.

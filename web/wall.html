@@ -7,6 +7,10 @@
 		<link rel="stylesheet" href="/src/style.css" />
 	</head>
 	<body class="wall">
+		<p id="caption">
+			Three clients, one canvas. nginx lets alice use WebSocket, refuses bob's
+			WebSocket, and refuses carol's WebSocket and event stream. Draw in any frame.
+		</p>
 		<main id="wall"></main>
 		<script type="module" src="/src/wall.ts"></script>
 	</body>

@@ -6,7 +6,37 @@
 
 body {
 	margin: 0;
-	padding: 16px;
+	padding: 0 16px 16px;
+}
+
+/* Which transport carries this client: green the primary, amber and red the
+   two fallbacks. Spans the page, above everything else. */
+#transport {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	margin: 0 -16px 12px;
+	padding: 10px 16px;
+	color: #fff;
+	background: #6b7280;
+	font-size: 17px;
+}
+
+#transport span {
+	font-size: 14px;
+	opacity: 0.85;
+}
+
+#transport[data-transport="websocket"] {
+	background: #15803d;
+}
+
+#transport[data-transport="sse"] {
+	background: #b45309;
+}
+
+#transport[data-transport="polling"] {
+	background: #be123c;
 }
 
 header {
@@ -25,28 +55,6 @@ header h1 {
 	width: 14px;
 	height: 14px;
 	border-radius: 50%;
-}
-
-#transport {
-	padding: 2px 10px;
-	border-radius: 999px;
-	font: 600 13px ui-monospace, monospace;
-	background: #e5e7eb;
-}
-
-#transport[data-transport="websocket"] {
-	background: #dbeafe;
-	color: #1e40af;
-}
-
-#transport[data-transport="sse"] {
-	background: #dcfce7;
-	color: #166534;
-}
-
-#transport[data-transport="polling"] {
-	background: #fee2e2;
-	color: #991b1b;
 }
 
 header button {
@@ -79,6 +87,12 @@ body.wall {
 	padding: 8px;
 }
 
+#caption {
+	margin: 4px 0 10px;
+	min-height: 24px;
+	font-size: 18px;
+}
+
 #wall {
 	display: flex;
 	gap: 8px;
@@ -95,7 +109,7 @@ body.wall {
 
 #wall iframe {
 	width: 840px;
-	height: 600px;
+	height: 620px;
 	border: 1px solid #d1d5db;
 	background: #f3f4f6;
 }

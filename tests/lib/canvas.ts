@@ -38,10 +38,10 @@ export async function openClient(
 	run: string,
 ): Promise<CanvasClient> {
 	const context = await browser.newContext({
-		viewport: { width: 860, height: 620 },
+		viewport: { width: 860, height: 680 },
 		recordVideo: {
 			dir: testInfo.outputPath("videos", client),
-			size: { width: 860, height: 620 },
+			size: { width: 860, height: 680 },
 		},
 	});
 	const page = await context.newPage();
