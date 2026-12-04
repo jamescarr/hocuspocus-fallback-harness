@@ -1,0 +1,101 @@
+:root {
+	font-family: system-ui, sans-serif;
+	color: #111827;
+	background: #f3f4f6;
+}
+
+body {
+	margin: 0;
+	padding: 16px;
+}
+
+header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+header h1 {
+	margin: 0;
+	font-size: 20px;
+}
+
+.swatch {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+}
+
+#transport {
+	padding: 2px 10px;
+	border-radius: 999px;
+	font: 600 13px ui-monospace, monospace;
+	background: #e5e7eb;
+}
+
+#transport[data-transport="websocket"] {
+	background: #dbeafe;
+	color: #1e40af;
+}
+
+#transport[data-transport="sse"] {
+	background: #dcfce7;
+	color: #166534;
+}
+
+#transport[data-transport="polling"] {
+	background: #fee2e2;
+	color: #991b1b;
+}
+
+header button {
+	margin-left: auto;
+}
+
+.board {
+	position: relative;
+	width: 800px;
+	height: 500px;
+	background: #fff;
+	border: 1px solid #d1d5db;
+	touch-action: none;
+	cursor: crosshair;
+}
+
+.board canvas {
+	position: absolute;
+	inset: 0;
+	width: 800px;
+	height: 500px;
+}
+
+.chooser a {
+	display: block;
+	margin: 6px 0;
+}
+
+body.wall {
+	padding: 8px;
+}
+
+#wall {
+	display: flex;
+	gap: 8px;
+}
+
+#wall figure {
+	margin: 0;
+}
+
+#wall figcaption {
+	font-weight: 600;
+	margin-bottom: 4px;
+}
+
+#wall iframe {
+	width: 840px;
+	height: 600px;
+	border: 1px solid #d1d5db;
+	background: #f3f4f6;
+}

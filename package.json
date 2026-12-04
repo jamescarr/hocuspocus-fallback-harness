@@ -1,0 +1,19 @@
+{
+	"name": "hocuspocus-fallback-harness",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@11.20.0",
+	"dependencies": {
+		"@hocuspocus/common": "file:vendor/hocuspocus-common-4.9.0.tgz",
+		"@hocuspocus/provider": "file:vendor/hocuspocus-provider-4.9.0.tgz",
+		"@hocuspocus/server": "file:vendor/hocuspocus-server-4.9.0.tgz",
+		"y-protocols": "1.0.7",
+		"yjs": "13.6.29"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.65.2",
+		"@types/node": "24.19.4",
+		"typescript": "7.0.2",
+		"vite": "8.4.1"
+	}
+}

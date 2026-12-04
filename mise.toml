@@ -1,0 +1,75 @@
+[tools]
+# pnpm comes from corepack (pinned by packageManager in package.json): mise's
+# aqua backend fails to verify the attestation of pnpm 11.20.0.
+node = "24"
+
+[env]
+HARNESS_URL = "http://localhost:8080"
+HARNESS_STRICT_URL = "http://localhost:8081"
+COREPACK_ENABLE_DOWNLOAD_PROMPT = "0"
+
+[tasks.setup]
+description = "Install the harness dependencies and Playwright's Chromium"
+run = ["corepack pnpm install --frozen-lockfile", "corepack pnpm exec playwright install chromium"]
+
+[tasks.vendor]
+description = "Rebuild vendor/*.tgz from the commit pinned in vendor/SOURCE.json"
+run = ["bash scripts/vendor.sh", "corepack pnpm install --no-frozen-lockfile"]
+
+[tasks.up]
+description = "Build and start nginx, the backend and both Hocuspocus servers"
+run = "docker compose up -d --build --wait"
+
+[tasks.down]
+description = "Stop the stack and remove its volumes"
+run = "docker compose down -v"
+
+[tasks.logs]
+description = "Follow the logs of every container"
+run = "docker compose logs -f"
+
+[tasks.policy]
+description = "Show or change the per-client transport switches: policy set <client> <preset> [--rate <n>] | show | reset"
+run = "node scripts/policy.ts"
+
+[tasks.demo]
+description = "Reset the switches and open the three-client canvas"
+depends = ["up"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+node scripts/policy.ts reset
+echo "Wall:  $HARNESS_URL/wall.html"
+echo "alice: $HARNESS_URL/?client=alice  (websocket)"
+echo "bob:   $HARNESS_URL/?client=bob    (sse)"
+echo "carol: $HARNESS_URL/?client=carol  (polling)"
+if command -v open >/dev/null; then
+  open "$HARNESS_URL/wall.html"
+elif command -v xdg-open >/dev/null; then
+  xdg-open "$HARNESS_URL/wall.html"
+fi
+"""
+
+[tasks.smoke]
+description = "Three browsers on one canvas over websocket, sse and polling (Playwright)"
+depends = ["setup", "up"]
+run = "corepack pnpm exec playwright test"
+
+[tasks.stress]
+description = "Upstream's load-shaped tests, replayed through nginx (node:test)"
+depends = ["setup", "up"]
+run = "node --test --test-concurrency=1 \"tests/stress/*.test.ts\""
+
+[tasks."upstream:test"]
+description = "Run upstream's own fallback and load-shaped ava tests at the pinned commit"
+run = "bash scripts/upstream-test.sh"
+
+[tasks.typecheck]
+description = "Type-check the servers, scripts, tests and web app"
+run = "corepack pnpm exec tsc -p tsconfig.json"
+
+[tasks.all]
+description = "smoke, stress and upstream:test, one after the other"
+# Sequential: smoke and stress share the nginx switches, and upstream's
+# timing-sensitive tests should not compete with them for the CPU.
+run = [{ task = "smoke" }, { task = "stress" }, { task = "upstream:test" }]

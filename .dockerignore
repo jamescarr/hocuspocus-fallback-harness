@@ -1,0 +1,6 @@
+node_modules
+.cache
+artifacts
+web/dist
+test-results
+.git

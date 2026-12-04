@@ -1,0 +1,4 @@
+overrides:
+  # The published @hocuspocus/common@4.9.0 lacks the HTTP transport constants
+  # the vendored provider and server import.
+  "@hocuspocus/common": "file:vendor/hocuspocus-common-4.9.0.tgz"

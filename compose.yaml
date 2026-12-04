@@ -1,0 +1,72 @@
+name: hocuspocus-fallback-harness
+
+x-node: &node
+  build: .
+  image: hocuspocus-fallback-harness:local
+
+x-health: &health
+  interval: 2s
+  timeout: 2s
+  retries: 30
+
+services:
+  collab:
+    <<: *node
+    command: ["node", "server/collab.ts"]
+    environment:
+      HARNESS_NAME: collab
+    stop_signal: SIGTERM
+    stop_grace_period: 20s
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:1234/"]
+
+  # The same server with a 2 s `timeout`, for the slow-reader and shutdown
+  # scenarios: they restart it or close sessions without touching `collab`.
+  collab-strict:
+    <<: *node
+    command: ["node", "server/collab.ts"]
+    environment:
+      HARNESS_NAME: collab-strict
+      HOCUSPOCUS_TIMEOUT: "2000"
+    stop_signal: SIGTERM
+    stop_grace_period: 20s
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:1234/"]
+
+  app:
+    <<: *node
+    command: ["node", "server/app.ts"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+
+  # The only service with published ports: browsers and Node clients reach the
+  # servers through nginx alone.
+  nginx:
+    image: nginx:stable-alpine
+    # The whole directory is mounted: a single-file bind mount keeps showing the
+    # old file once an editor replaces it.
+    command: ["nginx", "-c", "/etc/nginx/harness/nginx.conf", "-g", "daemon off;"]
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    volumes:
+      - ./nginx:/etc/nginx/harness:ro
+      - ./artifacts/nginx:/var/log/harness
+    # nginx resolves the upstream names when it starts or reloads: restart it
+    # whenever compose recreates one of them.
+    depends_on:
+      collab:
+        condition: service_healthy
+        restart: true
+      collab-strict:
+        condition: service_healthy
+        restart: true
+      app:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
