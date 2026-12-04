@@ -41,13 +41,14 @@ function star(cx: number, cy: number, outer: number, inner: number): Point[] {
 		return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
 	});
 	// Eight points per edge, so the star grows as smoothly as the other shapes.
-	return corners.slice(1).flatMap(([x, y], index) => {
+	const edges = corners.slice(1).flatMap(([x, y], index) => {
 		const [px, py] = corners[index];
 		return Array.from({ length: 8 }, (_, step): Point => {
 			const t = (step + 1) / 8;
 			return [px + (x - px) * t, py + (y - py) * t];
 		});
-	}, [corners[0]]);
+	});
+	return [corners[0], ...edges];
 }
 
 function frameOf(page: Page, name: string): Frame {
