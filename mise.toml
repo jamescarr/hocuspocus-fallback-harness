@@ -1,6 +1,7 @@
 [tools]
-# pnpm comes from corepack (pinned by packageManager in package.json): mise's
-# aqua backend fails to verify the attestation of pnpm 11.20.0.
+# pnpm comes from corepack (pinned by packageManager in package.json): on the
+# machine this was built on, mise's aqua backend could not fetch sigstore's
+# trust root to verify pnpm 11.20.0 (a TLS error), so it is not a mise tool.
 node = "24"
 
 [env]
