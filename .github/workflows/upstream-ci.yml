@@ -1,0 +1,91 @@
+name: upstream-ci
+
+# hocuspocus' own CI jobs (its .github/workflows/build.yml: the whole test
+# suite with Redis, and the package build) for the commit pinned in
+# vendor/SOURCE.json, on the Node versions upstream uses. Dispatch it with
+# `repository` and `ref` to run another commit, e.g. ueberdosis/hocuspocus at
+# main, to tell a failure of the PR from one that main has too.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "owner/name (default: vendor/SOURCE.json)"
+        default: ""
+      ref:
+        description: "commit or branch (default: vendor/SOURCE.json)"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      repository: ${{ steps.pin.outputs.repository }}
+      ref: ${{ steps.pin.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pin
+        env:
+          REPOSITORY: ${{ inputs.repository }}
+          REF: ${{ inputs.ref }}
+        run: |
+          repository="${REPOSITORY:-$(jq -r '.repo | sub("^https://github.com/"; "") | sub("\\.git$"; "")' vendor/SOURCE.json)}"
+          ref="${REF:-$(jq -r .sha vendor/SOURCE.json)}"
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "$repository@$ref" >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    needs: source
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis
+        ports:
+          - 6379/tcp
+        options: --entrypoint redis-server
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 23]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ needs.source.outputs.repository }}
+          ref: ${{ needs.source.outputs.ref }}
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+        env:
+          REDIS_HOST: localhost
+          REDIS_PORT: ${{ job.services.redis.ports[6379] }}
+
+  build:
+    needs: source
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 23]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ needs.source.outputs.repository }}
+          ref: ${{ needs.source.outputs.ref }}
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
