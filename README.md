@@ -122,6 +122,10 @@ Notes:
 
 Runs these files unchanged in a checkout of the pinned commit (`.cache/hocuspocus`): `tests/server/httpFallback.ts`, `tests/provider/httpTransports.ts`, `tests/provider/httpSlowLink.ts`, `tests/provider/httpBrowser.ts`, `tests/providerwebsocket/transports.ts`, `tests/server/destroy.ts`, `tests/server/onDestroy.ts`, `tests/server/destroyAfterFailedStore.ts`, `tests/server/onLoadDocument.ts`.
 
+[![upstream-ci](https://github.com/jamescarr/hocuspocus-fallback-harness/actions/workflows/upstream-ci.yml/badge.svg)](https://github.com/jamescarr/hocuspocus-fallback-harness/actions/workflows/upstream-ci.yml)
+
+`upstream-ci` runs hocuspocus' own CI jobs (the whole suite with Redis, and the build) for the pinned commit on ubuntu with Node 22 and 23.
+
 ## First full run
 
 2026-12-04, macOS 26 (arm64), Docker 29.8.2 (OrbStack), Node 24.23.0, nginx 1.30.8. `mise run all` exited 0 in 1 min 17 s:
