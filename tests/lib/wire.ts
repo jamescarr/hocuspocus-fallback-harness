@@ -1,8 +1,10 @@
 // A raw client for the HTTP transports: the frames of the protocol and the
 // requests of a session, without the provider, so a test can see what nginx
-// and the server send on the wire.
+// and the server send on the wire. Parameter and event names are written out
+// here on purpose: they are what nginx's switches match on.
 import { randomUUID } from "node:crypto";
 import { writeAuthentication } from "@hocuspocus/common";
+import type { HttpTransportOpenPayload } from "@hocuspocus/common";
 import * as encoding from "lib0/encoding";
 
 /** The first frame of a session: authenticate to `documentName` with "token". */
@@ -24,6 +26,12 @@ export function collabUrl(
 	const url = new URL("/collab", base);
 	url.search = new URLSearchParams({ client, run, ...parameters }).toString();
 	return url;
+}
+
+/** The payload of the `hp-open` event in `text`, once it is there. */
+export function openEvent(text: string): HttpTransportOpenPayload | undefined {
+	const opened = /event: hp-open\ndata: (.*)\n/.exec(text);
+	return opened ? (JSON.parse(opened[1]!) as HttpTransportOpenPayload) : undefined;
 }
 
 export interface Poll {
@@ -67,16 +75,17 @@ export async function openPolling(
 	const reader = response.body!.getReader();
 	const decoder = new TextDecoder();
 	let text = "";
-	let opened: RegExpExecArray | null;
-	while (!(opened = /event: hp-open\ndata: (.*)\n/.exec(text))) {
+	let opened = openEvent(text);
+	while (!opened) {
 		const { value, done } = await reader.read();
 		if (done) {
 			throw new Error(`no hp-open in ${JSON.stringify(text)}`);
 		}
 		text += decoder.decode(value, { stream: true });
+		opened = openEvent(text);
 	}
 	await reader.cancel();
-	const { key } = JSON.parse(opened[1]!) as { key: string };
+	const { key } = opened;
 
 	const send = async (
 		parameters: Record<string, string>,
@@ -117,8 +126,11 @@ export async function openPolling(
 					}
 					body += answerDecoder.decode(value, { stream: true });
 				}
-			} catch {
+			} catch (error) {
 				// The timeout ends a long poll; what arrived before it counts.
+				if (!controller.signal.aborted) {
+					throw error;
+				}
 			} finally {
 				clearTimeout(timer);
 			}
@@ -136,6 +148,7 @@ export async function openPolling(
 	};
 }
 
+/** An event stream that is read in the background. One `readUntil` or `readToEnd` at a time. */
 export interface EventStream {
 	sessionId: string;
 	/** Resolves with the response once its headers arrived. */

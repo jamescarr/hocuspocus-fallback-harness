@@ -47,7 +47,7 @@ export function connect(options: {
 	 * `timeout`; on the 2 s server that is any client that only listens.
 	 */
 	keepaliveMs?: number;
-	/** Pass neither `transports` nor `connectTimeout`: the provider's own defaults. */
+	/** Pass neither `transports` nor `connectTimeout`: the provider's own defaults, whatever HARNESS_TRANSPORTS says. */
 	defaults?: boolean;
 }): Client {
 	const url = new URL("/collab", options.base);

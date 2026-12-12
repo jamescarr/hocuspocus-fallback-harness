@@ -5,12 +5,18 @@ import { test } from "node:test";
 import { reloadNginx } from "../../scripts/policy.ts";
 import { HARNESS_STRICT_URL } from "../lib/client.ts";
 import { compose, newRun, until } from "../lib/harness.ts";
-import { authFrame, collabUrl, openStream } from "../lib/wire.ts";
+import { authFrame, collabUrl, openEvent, openStream } from "../lib/wire.ts";
 
 test("a server shutting down ends an event stream with 1001", { timeout: 120_000 }, async (t) => {
 	const run = newRun();
 	const room = `shutdown-sse-${run}`;
 	const stream = openStream(HARNESS_STRICT_URL, "sse-wire", run);
+	let pings: ReturnType<typeof setInterval> | undefined;
+	// Nothing of this test may keep the process alive when an assertion fails.
+	t.after(() => {
+		clearInterval(pings);
+		stream.abort();
+	});
 	t.after(async () => {
 		await compose("start", "collab-strict");
 		await until(async () => (await compose("ps", "--format", "{{.Health}}", "collab-strict")).trim() === "healthy", 60_000);
@@ -18,9 +24,9 @@ test("a server shutting down ends an event stream with 1001", { timeout: 120_000
 	});
 
 	await stream.readUntil((text) => text.includes(":probe"), 5000);
-	const opened = /event: hp-open\ndata: (.*)\n/.exec(stream.text());
+	const opened = openEvent(stream.text());
 	assert.ok(opened, "an hp-open event");
-	const { key } = JSON.parse(opened[1]!) as { key: string };
+	const { key } = opened;
 
 	const authenticate = await fetch(
 		collabUrl(HARNESS_STRICT_URL, "sse-wire", run, {
@@ -47,7 +53,7 @@ test("a server shutting down ends an event stream with 1001", { timeout: 120_000
 			{ method: "POST", body: key },
 		).then((response) => response.arrayBuffer());
 	};
-	const pings = setInterval(() => void acknowledge().catch(() => undefined), 500);
+	pings = setInterval(() => void acknowledge().catch(() => undefined), 500);
 
 	await compose("stop", "-t", "20", "collab-strict");
 	clearInterval(pings);

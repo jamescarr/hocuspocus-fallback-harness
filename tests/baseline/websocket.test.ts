@@ -29,6 +29,7 @@ test("two default providers sync over WebSocket through nginx", { timeout: 60_00
 	assert.deepEqual(a.closeCodes, []);
 	assert.deepEqual(b.closeCodes, []);
 
+	// nginx logs a WebSocket when it closes: close both before reading the log.
 	a.destroy();
 	b.destroy();
 	const log = await until(() => {
