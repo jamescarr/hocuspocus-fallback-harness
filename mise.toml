@@ -82,6 +82,10 @@ depends = ["setup", "up"]
 env = { HARNESS_TRANSPORTS = "forced" }
 run = "node --test --test-concurrency=1 tests/stress/simultaneous.test.ts tests/stress/ordering.test.ts tests/stress/slow-link.test.ts tests/stress/slow-reader.test.ts tests/stress/shutdown.test.ts"
 
+[tasks."stack:test"]
+description = "Walk the layers of stack.json: vendor each, run its tiers and upstream's suite, write artifacts/stack-report.md"
+run = "bash scripts/stack-test.sh"
+
 [tasks."tier:fallback"]
 description = "Tier 5: the Playwright smoke tests and the full stress tests, with every transport and fallback"
 run = [{ task = "smoke" }, { task = "stress" }]
