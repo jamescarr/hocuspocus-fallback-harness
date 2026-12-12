@@ -1,8 +1,10 @@
 // Shared by the smoke (Playwright) and stress (node:test) tests.
+import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 /** One line of nginx's `harness` log format (nginx/nginx.conf). */
 export interface Entry {
@@ -19,6 +21,8 @@ export interface Entry {
 	bytes: number;
 	seconds: number;
 }
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 const ACCESS_LOG = fileURLToPath(
 	new URL("../../artifacts/nginx/access.log", import.meta.url),
@@ -82,4 +86,15 @@ export async function until<T>(
 		}
 		await sleep(everyMs);
 	}
+}
+
+/**
+ * `docker compose` in the harness directory. Asynchronous: clients keep
+ * receiving while docker waits.
+ */
+export async function compose(...args: string[]): Promise<string> {
+	const { stdout } = await promisify(execFile)("docker", ["compose", ...args], {
+		cwd: ROOT,
+	});
+	return stdout;
 }

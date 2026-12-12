@@ -16,6 +16,24 @@ export interface Client {
 	destroy(): void;
 }
 
+/**
+ * The transports a client is configured with. The default is every transport
+ * in turn, as the canvas page does. With HARNESS_TRANSPORTS=forced each client
+ * gets the one its name says, so the transport tier runs each transport alone.
+ */
+function transportsFor(client: string): HocuspocusTransport[] {
+	if (process.env.HARNESS_TRANSPORTS !== "forced") {
+		return ["websocket", "sse", "polling"];
+	}
+	if (client.startsWith("sse-")) {
+		return ["sse"];
+	}
+	if (client.startsWith("poll-")) {
+		return ["polling"];
+	}
+	return ["websocket"];
+}
+
 export function connect(options: {
 	/** HARNESS_URL or HARNESS_STRICT_URL */
 	base: string;
@@ -29,6 +47,8 @@ export function connect(options: {
 	 * `timeout`; on the 2 s server that is any client that only listens.
 	 */
 	keepaliveMs?: number;
+	/** Pass neither `transports` nor `connectTimeout`: the provider's own defaults. */
+	defaults?: boolean;
 }): Client {
 	const url = new URL("/collab", options.base);
 	url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
@@ -44,8 +64,9 @@ export function connect(options: {
 		url: url.toString(),
 		name: options.room,
 		document: doc,
-		transports: ["websocket", "sse", "polling"],
-		connectTimeout: 3000,
+		...(options.defaults
+			? {}
+			: { transports: transportsFor(options.client), connectTimeout: 3000 }),
 		onStateless: ({ payload }) => {
 			stateless.push(
 				payload.length > 100 ? `${payload.length} characters` : payload,

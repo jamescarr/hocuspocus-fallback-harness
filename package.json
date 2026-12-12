@@ -7,6 +7,7 @@
 		"@hocuspocus/common": "file:vendor/hocuspocus-common.tgz",
 		"@hocuspocus/provider": "file:vendor/hocuspocus-provider.tgz",
 		"@hocuspocus/server": "file:vendor/hocuspocus-server.tgz",
+		"lib0": "0.2.120",
 		"y-protocols": "1.0.7",
 		"yjs": "13.6.29"
 	},
