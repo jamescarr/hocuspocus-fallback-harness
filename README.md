@@ -35,7 +35,7 @@ flowchart LR
 
 ## Running it
 
-Needs Docker with Compose, [mise](https://mise.jdx.dev), and free ports 8080 and 8081.
+Needs Docker with Compose, [mise](https://mise.jdx.dev), `jq` (for `stack:test`), and free ports 8080 and 8081.
 
 ```sh
 mise trust && mise install
@@ -46,13 +46,15 @@ mise run all    # smoke, stress, upstream:test
 | Task | What it does |
 |---|---|
 | `setup` | `pnpm install --frozen-lockfile` and Playwright's Chromium |
-| `vendor` | rebuild `vendor/*.tgz` from the pinned commit, then refresh the lockfile |
+| `vendor` | rebuild `vendor/*.tgz` from the pinned commit, or from `HOCUSPOCUS_REPO`/`HOCUSPOCUS_REF`, then refresh the lockfile |
 | `up` / `down` / `logs` | `docker compose up -d --build --wait` / `down -v` / `logs -f` |
 | `policy` | `policy set <client> <preset> [--rate <n>]`, `policy show`, `policy reset` |
 | `demo` | reset the switches, print the client URLs, open the wall |
 | `smoke` | the three Playwright specs below (needs `setup`, `up`) |
 | `stress` | the six `node:test` files below (needs `setup`, `up`) |
-| `upstream:test` | upstream's own fallback and load-shaped ava tests, unchanged, at the pinned commit |
+| `tier:baseline` … `tier:fallback` | the five tiers described below (each needs `setup`, `up`) |
+| `stack:test [substring…]` | walk the branches of `stack.json`, see below |
+| `upstream:test` | upstream's own fallback and load-shaped ava tests, unchanged, at the pinned commit, or at `HOCUSPOCUS_REF` |
 | `record` | record the demo on the wall to `docs/demo.mp4` and `docs/demo.gif` (ffmpeg from PATH, or the `linuxserver/ffmpeg` image) |
 | `typecheck` | `tsc` over the servers, scripts, tests and web app |
 | `all` | `smoke`, `stress`, `upstream:test`, one after the other |
@@ -125,6 +127,22 @@ Runs these files unchanged in a checkout of the pinned commit (`.cache/hocuspocu
 [![upstream-ci](https://github.com/jamescarr/hocuspocus-fallback-harness/actions/workflows/upstream-ci.yml/badge.svg)](https://github.com/jamescarr/hocuspocus-fallback-harness/actions/workflows/upstream-ci.yml)
 
 `upstream-ci` runs hocuspocus' own CI jobs (the whole suite with Redis, and the build) for the pinned commit on ubuntu with Node 22 and 23.
+
+## Testing another commit, or a stack of branches
+
+`HOCUSPOCUS_REPO` and `HOCUSPOCUS_REF` (a branch or a full commit SHA) make `mise run vendor` and `mise run upstream:test` use that commit instead of the pinned one. `vendor` rewrites `vendor/*.tgz` and `pnpm-lock.yaml`; `git checkout -- vendor pnpm-lock.yaml` and `mise run setup` go back to the pin.
+
+A build with only part of the PR cannot pass every test, so the tests come in tiers. Each tier needs what the tiers before it need:
+
+| Task | Runs | The build needs |
+|---|---|---|
+| `tier:baseline` | `tests/baseline/`: two providers with default options sync over WebSocket through nginx | nothing of the PR |
+| `tier:wire` | `tests/wire/`: a raw event stream and a raw long-polling session through nginx, without the provider; a buffered event stream delivers no probe | `httpFallback` on the server |
+| `tier:shutdown` | `tests/shutdown/`: stopping `collab-strict` ends an open event stream with the 1001 close event | the server waiting for its responses at shutdown |
+| `tier:transport` | the stress tests except `fallback-matrix`, with `HARNESS_TRANSPORTS=forced`: `sse-*` clients get `["sse"]`, `poll-*` clients `["polling"]`, every other client `["websocket"]` | the provider's HTTP transports |
+| `tier:fallback` | `smoke` and `stress` as they are | the provider's fallback |
+
+`stack.json` lists the six branches ueberdosis/hocuspocus#1221 was split into, bottom first, and the highest tier each has to pass. `mise run stack:test` vendors each branch in turn, starts the stack, runs every tier up to the branch's own and then upstream's test files that exist on it, and writes `artifacts/stack-report.md`. Arguments select layers by a part of their branch name (`mise run stack:test 3-server 4-provider`). `STACK_REPO` replaces the repository of `stack.json`, for example `STACK_REPO=file:///path/to/hocuspocus` for branches that are not pushed yet. The walk refuses to start with uncommitted changes in `vendor/` or `pnpm-lock.yaml`, puts both back when it ends, and exits 1 if any cell is `FAIL`. `mise run typecheck` is for the pinned commit: the lower layers lack the provider's transport types.
 
 ## First full run
 
