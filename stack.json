@@ -1,0 +1,11 @@
+{
+	"repo": "https://github.com/jamescarr/hocuspocus.git",
+	"layers": [
+		{ "ref": "jamescarr/http-fallback-stack/1-server-handler", "tier": "baseline" },
+		{ "ref": "jamescarr/http-fallback-stack/2-server-option", "tier": "wire" },
+		{ "ref": "jamescarr/http-fallback-stack/3-server-shutdown", "tier": "shutdown" },
+		{ "ref": "jamescarr/http-fallback-stack/4-provider-transports", "tier": "transport" },
+		{ "ref": "jamescarr/http-fallback-stack/5-provider-fallback", "tier": "fallback" },
+		{ "ref": "jamescarr/http-fallback-stack/6-playground", "tier": "fallback" }
+	]
+}
