@@ -40,4 +40,8 @@ for file in \
 		FILES+=("$file")
 	fi
 done
+if [ "${#FILES[@]}" -eq 0 ]; then
+	echo "none of upstream's fallback and shutdown test files exists at $REF" >&2
+	exit 1
+fi
 pnpm exec ava "${FILES[@]}"
