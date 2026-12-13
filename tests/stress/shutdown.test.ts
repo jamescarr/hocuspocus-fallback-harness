@@ -2,22 +2,12 @@
 // HTTP sessions with 1001 and waits for the close to reach the client) by
 // stopping the collab-strict container, then starting it again.
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { reloadNginx } from "../../scripts/policy.ts";
 import { connect, HARNESS_STRICT_URL } from "../lib/client.ts";
-import { newRun, until } from "../lib/harness.ts";
+import { compose, newRun, until } from "../lib/harness.ts";
 
-const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ITEMS = 50;
-
-// Asynchronous: the clients have to keep receiving while docker waits.
-async function compose(...args: string[]): Promise<string> {
-	const { stdout } = await promisify(execFile)("docker", ["compose", ...args], { cwd: ROOT });
-	return stdout;
-}
 
 test("a server shutting down closes HTTP sessions with 1001, and clients come back", { timeout: 120_000 }, async (t) => {
 	const run = newRun();
